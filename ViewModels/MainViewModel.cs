@@ -3,50 +3,67 @@ using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TreeExplorer.Abstractions;
 using TreeExplorer.Models;
-using TreeExplorer.Services;
 
 namespace TreeExplorer.ViewModels;
 
 /// <summary>
 /// Представляет ViewModel для главного окна приложения, управляющую корневыми узлами файловой системы.
+/// Все зависимости передаются через конструктор (внедрение зависимостей), поэтому класс можно тестировать без UI и диска.
 /// </summary>
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly FileSearchService fileSearchService = new();
-    private readonly FileOpenerService fileOpenerService = new();
+    private readonly IDirectoryLoaderService directoryLoader;
+    private readonly IFileSearchService fileSearchService;
+    private readonly IFileOpenerService fileOpenerService;
+    private readonly IFolderPickerService folderPickerService;
+    private readonly IIconProvider iconProvider;
 
     private FileSystemNode? originalRootNode;
 
-    /// <summary>
-    /// Текущий путь, выбранный пользователем в файловой системе.
-    /// </summary>
+    /// <summary>Текущий путь, выбранный пользователем в файловой системе.</summary>
     [ObservableProperty]
     private string currentPath = string.Empty;
 
-    /// <summary>
-    /// Текст поискового запроса
-    /// </summary>
+    /// <summary>Текст поискового запроса</summary>
     [ObservableProperty]
     private string searchText = string.Empty;
 
-    /// <summary>
-    /// Флаг активности фонового поиска
-    /// </summary>
+    /// <summary>Флаг активности фонового поиска</summary>
     [ObservableProperty]
     private bool isSearching;
 
-    /// <summary>
-    /// Корневые узлы файловой системы, представляющие доступные диски.
-    /// </summary>
+    /// <summary>Корневые узлы файловой системы, предоставляющие доступные диски.</summary>
     public ObservableCollection<FileSystemNode> RootNodes { get; } = new();
 
-    /// <summary>
-    /// Инициализирует новый экземпляр MainViewModel и загружает корневые диски файловой системы.
-    /// </summary>
-    public MainViewModel()
+    public MainViewModel(
+        IDirectoryLoaderService directoryLoader,
+        IFileSearchService fileSearchService,
+        IFileOpenerService fileOpenerService,
+        IFolderPickerService folderPickerService,
+        IIconProvider iconProvider)
     {
-        // При старте ничего не заполнено — ждем действий пользователя
+        this.directoryLoader = directoryLoader;
+        this.fileSearchService = fileSearchService;
+        this.fileOpenerService = fileOpenerService;
+        this.folderPickerService = folderPickerService;
+        this.iconProvider = iconProvider;
+    }
+
+    /// <summary>
+    /// Выбор папки через системный диалог (раньше этот код находился в MainWindow.axaml.cs).
+    /// </summary>
+    [RelayCommand]
+    public async Task BrowseAsync()
+    {
+        var path = await folderPickerService.PickFolderAsync(CurrentPath);
+
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            CurrentPath = path;
+            await OpenPathAsync();
+        }
     }
 
     /// <summary>
@@ -63,7 +80,7 @@ public partial class MainViewModel : ViewModelBase
         RootNodes.Clear();
 
         bool isDirectory = Directory.Exists(CurrentPath);
-        originalRootNode = new FileSystemNode(CurrentPath, isDirectory)
+        originalRootNode = new FileSystemNode(CurrentPath, isDirectory, iconProvider, directoryLoader)
         {
             IsExpanded = true
         };
@@ -121,9 +138,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// Команда для установки выбранного узла в качестве текущего корневого каталога.
     /// </summary>
-    /// <param name="node"></param>
     [RelayCommand]
-    private async Task SetAsRootAsync(FileSystemNode? node)
+    public async Task SetAsRootAsync(FileSystemNode? node)
     {
         if (node == null || !node.IsDirectory || string.IsNullOrWhiteSpace(node.FullPath) || !Directory.Exists(node.FullPath))
         {
@@ -139,7 +155,7 @@ public partial class MainViewModel : ViewModelBase
     /// Команда для открытия файла внешней программой по умолчанию
     /// </summary>
     [RelayCommand]
-    private async Task OpenFileAsync(FileSystemNode? node)
+    public async Task OpenFileAsync(FileSystemNode? node)
     {
         if (node != null && !node.IsDirectory && !string.IsNullOrWhiteSpace(node.FullPath))
         {

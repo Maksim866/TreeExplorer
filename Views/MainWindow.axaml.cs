@@ -1,31 +1,23 @@
-using System;
-using System.IO;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
-using TreeExplorer.Constants;
 using TreeExplorer.Models;
-using TreeExplorer.Services;
 using TreeExplorer.ViewModels;
 
 namespace TreeExplorer.Views;
 
 /// <summary>
-/// Класс логики представления для главного окна
+/// Класс логики представления для главного окна.
+/// После рефакторинга содержит только вызовы команд ViewModel – бизнес-логики здесь больше нет.
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly FileOpenerService fileOpenerService = new();
-
     public MainWindow()
     {
         InitializeComponent();
     }
 
-    /// <summary>
-    /// Обработчик нажатия кнопки поиска
-    /// </summary>
+    /// <summary>Обработчик нажатия кнопки поиска</summary>
     private async void OnSearchButtonClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm)
@@ -34,9 +26,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Обработчик кнопки «Перейти»
-    /// </summary>
+    /// <summary>Обработчик кнопки «Перейти»</summary>
     private async void OnOpenPathClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm)
@@ -45,79 +35,23 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Обработчик кнопки «Обзор...» для выбора папки
-    /// </summary>
+    /// <summary>Обработчик кнопки «Обзор...»</summary>
     private async void OnBrowseFolderClick(object? sender, RoutedEventArgs e)
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null)
+        if (DataContext is MainViewModel vm)
         {
-            return;
-        }
-
-        var options = new FolderPickerOpenOptions
-        {
-            Title = AppConstants.FolderPickerTitle,
-            AllowMultiple = false
-        };
-
-        if (DataContext is MainViewModel currentVm &&
-            !string.IsNullOrWhiteSpace(currentVm.CurrentPath) &&
-            Directory.Exists(currentVm.CurrentPath))
-        {
-            try
-            {
-                var startFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(currentVm.CurrentPath);
-                if (startFolder != null)
-                {
-                    options.SuggestedStartLocation = startFolder;
-                }
-            }
-            catch
-            {
-                // Игнорируем ошибки при получении начальной папки
-            }
-        }
-
-        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(options);
-
-        if (folders.Count > 0 && DataContext is MainViewModel vm)
-        {
-            var selectedFolder = folders[0];
-
-            string localPath = string.Empty;
-
-            // Надежный способ извлечения пути для Windows (включая кириллицу)
-            if (selectedFolder.Path.IsAbsoluteUri)
-            {
-                localPath = Uri.UnescapeDataString(selectedFolder.Path.LocalPath);
-            }
-            else
-            {
-                localPath = selectedFolder.Path.ToString();
-            }
-
-            if (!string.IsNullOrWhiteSpace(localPath))
-            {
-                // Устанавливаем путь и запускаем построение дерева
-                vm.CurrentPath = localPath;
-                await vm.OpenPathAsync();
-            }
+            await vm.BrowseAsync();
         }
     }
 
-    /// <summary>
-    /// Обработчик двойного клика по элементу дерева (открытие файла)
-    /// </summary>
+    /// <summary>Обработчик двойного клика по элементу дерева (открытие файла)</summary>
     private async void OnTreeItemDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is TreeView treeView && treeView.SelectedItem is FileSystemNode selectedNode)
+        if (sender is TreeView treeView &&
+            treeView.SelectedItem is FileSystemNode selectedNode &&
+            DataContext is MainViewModel vm)
         {
-            if (!selectedNode.IsDirectory)
-            {
-                await fileOpenerService.OpenFileWithDefaultProgramAsync(selectedNode.FullPath);
-            }
+            await vm.OpenFileAsync(selectedNode);
         }
     }
 }

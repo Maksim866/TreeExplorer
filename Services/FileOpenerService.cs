@@ -1,13 +1,14 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using TreeExplorer.Abstractions;
 
 namespace TreeExplorer.Services;
 
 /// <summary>
 /// Сервис для работы с файловой ситемой (сканирование, поиск, загрузка содержимого).
 /// </summary>
-public class FileOpenerService
+public class FileOpenerService : IFileOpenerService
 {
     /// <summary>
     /// Асинхронное открывает системный файл по умолчанию через оболочку ОС.

@@ -3,4 +3,5 @@
     <File Path=".editorconfig" />
   </Folder>
   <Project Path="TreeExplorer.csproj" />
+  <Project Path="TreeExplorer.Tests/TreeExplorer.Tests.csproj" />
 </Solution>
