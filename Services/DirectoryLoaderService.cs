@@ -2,12 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using TreeExplorer.Abstractions;
 using TreeExplorer.Models;
 
 namespace TreeExplorer.Services;
 
-public class DirectoryLoaderService
+public class DirectoryLoaderService : IDirectoryLoaderService
 {
+    private readonly IIconProvider iconProvider;
+
+    public DirectoryLoaderService(IIconProvider iconProvider)
+    {
+        this.iconProvider = iconProvider;
+    }
 
     /// <summary>
     /// Асинхронно загружает папки и файлы для указанного узла-директории.
@@ -32,7 +39,7 @@ public class DirectoryLoaderService
                     {
                         continue;
                     }
-                    result.Add(new FileSystemNode(dir.FullName, isDirectory: true));
+                    result.Add(new FileSystemNode(dir.FullName, true, iconProvider, this));
                 }
 
                 foreach (var file in directoryInfo.GetFiles())
@@ -41,7 +48,7 @@ public class DirectoryLoaderService
                     {
                         continue;
                     }
-                    result.Add(new FileSystemNode(file.FullName, isDirectory: false));
+                    result.Add(new FileSystemNode(file.FullName, false, iconProvider, this));
                 }
             }
             catch (UnauthorizedAccessException) { }

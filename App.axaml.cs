@@ -1,6 +1,8 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using TreeExplorer.Abstractions;
+using TreeExplorer.Services;
 using TreeExplorer.ViewModels;
 using TreeExplorer.Views;
 
@@ -17,10 +19,17 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = new MainViewModel(),
-            };
+            // Composition root – единственное место, где создаются конкретные реализации
+            var window = new MainWindow();
+
+            IIconProvider iconProvider = new WindowsIconProvider();
+            IDirectoryLoaderService directoryLoader = new DirectoryLoaderService(iconProvider);
+            IFileSearchService searchService = new FileSearchService(iconProvider, directoryLoader);
+            IFileOpenerService fileOpener = new FileOpenerService();
+            IFolderPickerService folderPicker = new FolderPickerService(window);
+
+            window.DataContext = new MainViewModel(directoryLoader, searchService, fileOpener, folderPicker, iconProvider);
+            desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();

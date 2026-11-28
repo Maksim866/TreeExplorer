@@ -3,7 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
-using TreeExplorer.Services;
+using TreeExplorer.Abstractions;
 using TreeExplorer.ViewModels;
 
 namespace TreeExplorer.Models;
@@ -13,7 +13,7 @@ namespace TreeExplorer.Models;
 /// </summary>
 public partial class FileSystemNode : ViewModelBase
 {
-    private readonly DirectoryLoaderService directoryLoaderService = new();
+    private readonly IDirectoryLoaderService directoryLoaderService;
 
     /// <summary>
     /// Название файла или каталога
@@ -65,8 +65,9 @@ public partial class FileSystemNode : ViewModelBase
     /// <summary>
     /// Инициализирует новый экземпляр узла файловой системы.
     /// </summary>
-    public FileSystemNode(string path, bool isDirectory)
+    public FileSystemNode(string path, bool isDirectory, IIconProvider iconProvider, IDirectoryLoaderService directoryLoaderService)
     {
+        this.directoryLoaderService = directoryLoaderService;
         FullPath = path;
         IsDirectory = isDirectory;
         Name = Path.GetFileName(path);
@@ -76,7 +77,7 @@ public partial class FileSystemNode : ViewModelBase
             Name = path;
         }
 
-        Icon = WindowsFileIconProvider.GetIcon(path, isDirectory);
+        Icon = iconProvider.GetIcon(path, isDirectory);
 
         if (isDirectory)
         {

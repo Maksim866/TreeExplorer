@@ -1,15 +1,24 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using TreeExplorer.Abstractions;
 using TreeExplorer.Models;
 
 namespace TreeExplorer.Services;
 
-public class FileSearchService
+public class FileSearchService : IFileSearchService
 {
+    private readonly IIconProvider iconProvider;
+    private readonly IDirectoryLoaderService directoryLoader;
+
+    public FileSearchService(IIconProvider iconProvider, IDirectoryLoaderService directoryLoader)
+    {
+        this.iconProvider = iconProvider;
+        this.directoryLoader = directoryLoader;
+    }
 
     /// <summary>
-    /// Асинхронно выполняет поверхностный поиск совпадений в заданной директории
+    /// Выполняет поверхностный поиск совпадений в заданной директории.
     /// </summary>
     public async Task<FileSystemNode?> SearchFirstLevelAsync(string targetPath, string query)
     {
@@ -20,7 +29,7 @@ public class FileSearchService
 
         return await Task.Run(() =>
         {
-            var rootDirNode = new FileSystemNode(targetPath, isDirectory: true)
+            var rootDirNode = new FileSystemNode(targetPath, true, iconProvider, directoryLoader)
             {
                 IsLoaded = true,
                 IsExpanded = true
@@ -42,12 +51,8 @@ public class FileSearchService
 
                     if (subDir.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
                     {
-                        var folderNode = new FileSystemNode(subDir.FullName, isDirectory: true)
-                        {
-                            IsMatch = true
-                        };
-
-                        rootDirNode.Children.Add(folderNode);
+                        rootDirNode.Children.Add(
+                            new FileSystemNode(subDir.FullName, true, iconProvider, directoryLoader) { IsMatch = true });
                     }
                 }
             }
@@ -67,7 +72,7 @@ public class FileSearchService
 
                     if (file.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
                     {
-                        var fileNode = new FileSystemNode(file.FullName, isDirectory: false)
+                        var fileNode = new FileSystemNode(file.FullName, false, iconProvider, directoryLoader)
                         {
                             IsMatch = true
                         };

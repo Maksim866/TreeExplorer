@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TreeExplorer.ViewModels"
         xmlns:models="using:TreeExplorer.Models"
@@ -12,10 +12,6 @@
         Title="TreeExplorer - Проводник Windows"
         Width="800" Height="450"
         WindowStartupLocation="CenterScreen">
-
-    <Design.DataContext>
-        <vm:MainViewModel/>
-    </Design.DataContext>
 
     <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" Margin="12">
         <!-- 1. ЗАГОЛОВОК ПРИЛОЖЕНИЯ -->
